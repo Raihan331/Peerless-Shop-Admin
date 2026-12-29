@@ -4,7 +4,7 @@ plugins {
 }
 
 android {
-    namespace 'com.peerless.shop' // Peerless Admin হলে 'com.peerless.admin' দেবেন
+    namespace 'com.peerless.admin' // Peerless Admin হলে 'com.peerless.admin' দেবেন
     compileSdk 34
 
     defaultConfig {
