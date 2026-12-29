@@ -8,7 +8,7 @@ android {
     compileSdk 34
 
     defaultConfig {
-        applicationId "com.peerless.shop" // Peerless Admin হলে "com.peerless.admin" দেবেন
+        applicationId "com.peerless.admin" // Peerless Admin হলে "com.peerless.admin" দেবেন
         minSdk 24
         targetSdk 34
         versionCode 1
