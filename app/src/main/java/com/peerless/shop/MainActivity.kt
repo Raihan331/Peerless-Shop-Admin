@@ -1,4 +1,4 @@
-package com.peerless.shop
+package com.peerless.admin
 
 import android.annotation.SuppressLint
 import android.content.Intent
