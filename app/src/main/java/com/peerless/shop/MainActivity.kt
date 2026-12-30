@@ -25,6 +25,7 @@ class MainActivity : AppCompatActivity() {
     private lateinit var prefs: SharedPreferences
     private var filePathCallback: ValueCallback<Array<Uri>>? = null
 
+    // Admin প্যানেলের নতুন লিংক
     private val TARGET_URL = "https://index-81u.pages.dev/admin"
 
     // Preferences keys
@@ -33,6 +34,12 @@ class MainActivity : AppCompatActivity() {
     private val KEY_LOCK_ENABLED = "lock_enabled"
     private val KEY_APP_PASSWORD = "app_password"
 
+    // লক ট্র্যাকিং ভেরিয়েবল
+    private var isUnlocked = false
+    private var isLockDialogShowing = false
+    private var isPageLoaded = false
+
+    // গ্যালারি থেকে ছবি সিলেক্ট করার জন্য Launcher
     private val fileChooserLauncher =
         registerForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
             if (filePathCallback == null) return@registerForActivityResult
@@ -84,6 +91,8 @@ class MainActivity : AppCompatActivity() {
                 val url = request?.url?.toString() ?: return false
                 if (url.startsWith("https://wa.me") ||
                     url.startsWith("whatsapp:") ||
+                    url.startsWith("https://t.me") ||
+                    url.startsWith("tg:") ||
                     url.startsWith("tel:") ||
                     url.startsWith("mailto:")
                 ) {
@@ -103,6 +112,7 @@ class MainActivity : AppCompatActivity() {
             }
         }
 
+        // Choose file এবং Delete পপ-আপ (alert/confirm) চালু করার জন্য WebChromeClient
         webView.webChromeClient = object : WebChromeClient() {
             override fun onShowFileChooser(
                 webView: WebView?,
@@ -189,17 +199,29 @@ class MainActivity : AppCompatActivity() {
         rootLayout.addView(settingsButton, btnParams)
 
         setContentView(rootLayout)
+    }
 
-        // পাসওয়ার্ড প্রোটেকশন চালু থাকলে প্রথমে লক ডায়ালগ দেখাবে
+    override fun onResume() {
+        super.onResume()
         val isLockEnabled = prefs.getBoolean(KEY_LOCK_ENABLED, false)
         val savedPassword = prefs.getString(KEY_APP_PASSWORD, "") ?: ""
 
-        if (isLockEnabled && savedPassword.isNotEmpty()) {
+        if (isLockEnabled && savedPassword.isNotEmpty() && !isUnlocked && !isLockDialogShowing) {
             webView.visibility = View.INVISIBLE
             showLockScreen(savedPassword)
         } else {
-            webView.loadUrl(TARGET_URL)
+            webView.visibility = View.VISIBLE
+            if (!isPageLoaded) {
+                webView.loadUrl(TARGET_URL)
+                isPageLoaded = true
+            }
         }
+    }
+
+    override fun onStop() {
+        super.onStop()
+        // অ্যাপ থেকে বের হয়ে গেলে বা স্ক্রিন অফ হলে আবার লক হয়ে যাবে
+        isUnlocked = false
     }
 
     // পেজ লোড হলে নাইট মোড ফিল্টার অ্যাপ্লাই করা
@@ -227,6 +249,7 @@ class MainActivity : AppCompatActivity() {
 
     // অ্যাপ ওপেন করার সময় নিজস্ব পাসওয়ার্ড লক স্ক্রিন
     private fun showLockScreen(savedPassword: String) {
+        isLockDialogShowing = true
         val input = EditText(this).apply {
             hint = "পাসওয়ার্ড লিখুন"
             inputType = InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_PASSWORD
@@ -239,16 +262,24 @@ class MainActivity : AppCompatActivity() {
             .setView(input)
             .setCancelable(false)
             .setPositiveButton("আনলক", null)
-            .setNegativeButton("বের হয়ে যান") { _, _ -> finish() }
+            .setNegativeButton("বের হয়ে যান") { _, _ ->
+                isLockDialogShowing = false
+                finish()
+            }
             .create()
 
         dialog.setOnShowListener {
             val unlockBtn = dialog.getButton(AlertDialog.BUTTON_POSITIVE)
             unlockBtn.setOnClickListener {
                 if (input.text.toString() == savedPassword) {
+                    isUnlocked = true
+                    isLockDialogShowing = false
                     dialog.dismiss()
                     webView.visibility = View.VISIBLE
-                    webView.loadUrl(TARGET_URL)
+                    if (!isPageLoaded) {
+                        webView.loadUrl(TARGET_URL)
+                        isPageLoaded = true
+                    }
                 } else {
                     input.error = "ভুল পাসওয়ার্ড!"
                 }
