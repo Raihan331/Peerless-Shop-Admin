@@ -22,7 +22,7 @@ class MainActivity : AppCompatActivity() {
     private var filePathCallback: ValueCallback<Array<Uri>>? = null
 
     // Peerless Admin-এর লিংক (আপনার Admin পেজের লিংকটি এখানে দিন)
-    private val TARGET_URL = "https://noisy-union-b031.peerless906.workers.dev/admin.html"
+    private val TARGET_URL = "https://index-81u.pages.dev/admin"
 
     // গ্যালারি থেকে ছবি সিলেক্ট করার জন্য Launcher
     private val fileChooserLauncher =
